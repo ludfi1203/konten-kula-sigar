@@ -143,9 +143,9 @@ video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-t
       <h2>Tampilan</h2>
       <label for="s-warna">Warna utama</label>
       <div class="row"><input type="color" id="s-warna" style="width:100%;height:48px;border:0;background:none"><button class="b alt" id="resetWarna">Hijau awal</button></div>
-      <label for="s-logo">Logo (PNG/JPG)</label>
+      <label for="s-logo">Logo (sebaiknya PNG tanpa latar)</label>
       <div class="file"><input type="file" id="s-logo" accept="image/*"><button class="b alt" id="hapusLogo">Hapus logo</button></div>
-      <p class="hint">Logo dan warna asli Kula Sigar bisa dipasang nanti; semua template ikut berubah otomatis.</p>
+      <p class="hint">Logo tampil otomatis di semua gambar dan video. Jangan lupa tekan Simpan Pengaturan.</p>
       <div class="btns"><button class="b" id="simpanAtur">Simpan Pengaturan</button></div>
       <p class="hint">Isian awal di sini masih contoh. Ganti dengan data asli sebelum posting.</p>
     </div>
@@ -199,14 +199,19 @@ function decor(c,W,H){const g=S.warna;leaf(c,W-40,H-60,170,-2.5,shade(g,.15));le
   c.fillStyle=shade(g,-.25);c.beginPath();c.ellipse(W-150,H-70,70,34,0,0,7);c.fill();c.fillStyle=shade(g,-.1);c.beginPath();c.ellipse(W-150,H-112,52,26,0,0,7);c.fill()}
 function brand(c,W,y,col,center){
   const x=center?W/2:80;let lx=x;
-  if(logoImg){const h=90,w=logoImg.width/logoImg.height*h;const ix=center?W/2-w/2:80;c.drawImage(logoImg,ix,y,w,h);return y+h+12}
+  if(logoImg){const r=logoImg.width/logoImg.height,w=Math.min(420,130*r),h=w/r,ix=center?W/2-w/2:80;
+    if(col===CREAM){rr(c,ix-18,y-10,w+36,h+20,20,CREAM)}c.drawImage(logoImg,ix,y,w,h);return y+h+16}
   return txt(c,S.nama,lx,y,{s:42,w:600,c:col,a:center?'center':'left'})}
 function photo(c,img,x,y,w,h,r){c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();
   if(img){const k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k;c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
   else{c.fillStyle=shade(S.warna,.75);c.fillRect(x,y,w,h);leaf(c,x+w*.25,y+h*.6,w*.4,-.6,shade(S.warna,.35));leaf(c,x+w*.3,y+h*.7,w*.35,-.1,shade(S.warna,.5));
     if(r<w/2){c.font=F(600,30);c.fillStyle=S.warna;c.textAlign='center';c.textBaseline='top';c.fillText('Pilih foto di form',x+w/2,y+h-70)}}
   c.restore()}
-function footer(c,W,H,side){const g=S.warna,x=side?80:W/2,a=side?'left':'center',mw=side?W-420:W-160;c.fillStyle=GOLD;c.fillRect(80,H-190,side?W-420:W-160,3);
+function footer(c,W,H,side,noLogo){const g=S.warna;
+  if(logoImg&&!noLogo){const r=logoImg.width/logoImg.height,lw=Math.min(side?150:220,110*r),lh=lw/r;c.drawImage(logoImg,80,H-165+(110-lh)/2,lw,lh);
+    const x=80+lw+28,mw=(side?850:W-80)-x;c.fillStyle=GOLD;c.fillRect(80,H-190,(side?850:W-80)-80,3);
+    txt(c,'Booking via WA: '+S.wa,x,H-160,{s:40,w:800,c:g,mw,max:1});txt(c,S.nama+' • '+S.cabang,x,H-95,{s:28,c:g,mw,max:1});return}
+  const x=side?80:W/2,a=side?'left':'center',mw=side?W-420:W-160;c.fillStyle=GOLD;c.fillRect(80,H-190,side?W-420:W-160,3);
   txt(c,'Booking via WA: '+S.wa,x,H-160,{s:40,w:800,a,c:g,mw,max:1});
   txt(c,S.nama+' • '+S.cabang,x,H-95,{s:28,a,c:g,mw,max:1})}
 
@@ -224,7 +229,7 @@ promo:{n:'Promo',W:1080,H:1350,f:[['judul','Judul','PROMO SPESIAL'],['diskon','D
   txt(c,S.alamat,W/2,H-55,{s:24,a:'center',c:g,mw:W-160,max:1});footer(c,W,H-20)}},
 harga:{n:'Daftar Harga',W:1080,H:1350,f:[['judul','Judul','DAFTAR HARGA'],['catatan','Catatan kecil',''] ],
  d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);c.fillStyle=g;c.fillRect(0,0,W,150);
-  brand(c,W,logoImg?30:50,CREAM,true);
+  if(logoImg){const r=logoImg.width/logoImg.height,w=Math.min(300,100*r),h=w/r;rr(c,W/2-w/2-18,75-h/2-10,w+36,h+20,20,CREAM);c.drawImage(logoImg,W/2-w/2,75-h/2,w,h)}else brand(c,W,50,CREAM,true);
   txt(c,v.judul,W/2,190,{s:110,f:'s',a:'center',mw:W-120,max:1});
   const rows=S.harga.split('\n').map(l=>l.split('=')).filter(p=>p[0].trim()).slice(0,9);
   const top=350,bot=H-260,step=Math.min(100,(bot-top)/Math.max(rows.length,1));
@@ -232,7 +237,7 @@ harga:{n:'Daftar Harga',W:1080,H:1350,f:[['judul','Judul','DAFTAR HARGA'],['cata
    txt(c,p[0].trim(),124,y+6,{s:36,c:g,mw:540,max:1});txt(c,(p[1]||'').trim(),W-80,y,{s:48,f:'s',a:'right',mw:300,max:1});
    c.fillStyle=GOLD+'88';c.fillRect(80,y+step-14,W-160,2)});
   if(v.catatan)txt(c,v.catatan,W/2,H-240,{s:26,a:'center',c:g,mw:W-160,max:1});
-  txt(c,S.jam,W/2,H-55,{s:24,a:'center',c:g,mw:W-160,max:1});footer(c,W,H-20)}},
+  txt(c,S.jam,W/2,H-55,{s:24,a:'center',c:g,mw:W-160,max:1});footer(c,W,H-20,0,1)}},
 testi:{n:'Testimoni',W:1080,H:1350,f:[['judul','Judul','Kata Mereka'],['isi','Ucapan pelanggan (tulis apa adanya)','','area'],['nama','Nama pelanggan',''],['asal','Asal',''],['foto','Foto pelanggan (dengan izin)','','img']],
  d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);
   txt(c,v.judul,80,90,{s:120,w:800,mw:520,max:2,lh:.95});
@@ -255,7 +260,7 @@ info:{n:'Info Jam Buka',W:1080,H:1350,f:[['label','Label','INFO'],['judul','Judu
 spromo:{n:'Story Promo',W:1080,H:1920,f:[['judul','Judul','PROMO HARI INI'],['diskon','Diskon besar','20%'],['layanan','Nama layanan','Pijat Tradisional 60 Menit'],['baru','Harga promo','Rp80.000'],['lama','Keterangan harga','(normal Rp100.000)']],
  d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);leaf(c,0,120,220,.4,g);leaf(c,0,200,180,.9,shade(g,.25));
   let y=brand(c,W,140,g,true);txt(c,S.cabang.toUpperCase(),W/2,y+6,{s:28,a:'center'});
-  y=txt(c,v.judul,W/2,300,{s:160,f:'s',a:'center',mw:W-140,max:2,lh:.95});
+  y=txt(c,v.judul,W/2,Math.max(300,y+60),{s:160,f:'s',a:'center',mw:W-140,max:2,lh:.95});
   txt(c,'DISKON',W/2,y+40,{s:80,w:800,a:'center'});y=txt(c,v.diskon,W/2,y+110,{s:280,f:'s',a:'center',mw:W-140,max:1,lh:1});
   y=txt(c,v.layanan,W/2,y+20,{s:58,w:600,a:'center',mw:W-200,max:2});
   y=txt(c,v.baru,W/2,y+40,{s:120,f:'s',a:'center',mw:W-200,max:1});
@@ -299,7 +304,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 /* ---------- pengaturan ---------- */
 const AT=['nama','cabang','wa','alamat','jam','harga'];
 function fillAtur(){AT.forEach(k=>$('#s-'+k).value=S[k]);$('#s-warna').value=S.warna}
-$('#s-logo').onchange=()=>{const f=$('#s-logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');loadLogo().then(()=>{draw();toast('Logo dipasang')})};i.src=URL.createObjectURL(f)};
+$('#s-logo').onchange=()=>{const f=$('#s-logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');loadLogo().then(()=>{draw();toast('Logo dipasang')})};i.src=URL.createObjectURL(f)};
 $('#hapusLogo').onclick=()=>{S.logo='';logoImg=null;draw();toast('Logo dihapus')};
 $('#resetWarna').onclick=()=>{$('#s-warna').value=DEF.warna};
 $('#simpanAtur').onclick=()=>{AT.forEach(k=>S[k]=$('#s-'+k).value.trim()||DEF[k]);S.warna=$('#s-warna').value;toast(persist()?'Pengaturan tersimpan':'Tersimpan sementara (penyimpanan HP penuh/terkunci)');draw()};
@@ -313,8 +318,8 @@ function vdraw(t){const W=1080,H=1920,g=S.warna;vx.fillStyle='#111';vx.fillRect(
   const a=t==null?1:Math.min(1,Math.max(0,(t-.4)/.6));
   // atas
   const tg=vx.createLinearGradient(0,0,0,300);tg.addColorStop(0,'#000a');tg.addColorStop(1,'#0000');vx.fillStyle=tg;vx.fillRect(0,0,W,300);
-  if(logoImg){const h=90,w=logoImg.width/logoImg.height*h;vx.drawImage(logoImg,70,70,w,h)}else txt(vx,S.nama,70,80,{s:44,w:800,c:'#fff',mw:W-140,max:1});
-  rr(vx,70,170,330,64,32,g);txt(vx,'TESTIMONI',235,180,{s:32,w:800,a:'center',c:CREAM});
+  if(logoImg){const r=logoImg.width/logoImg.height,w=Math.min(340,110*r),h=w/r;rr(vx,52,58,w+36,h+24,22,CREAM);vx.drawImage(logoImg,70,70,w,h)}else txt(vx,S.nama,70,80,{s:44,w:800,c:'#fff',mw:W-140,max:1});
+  rr(vx,70,logoImg?210:170,330,64,32,g);txt(vx,'TESTIMONI',235,logoImg?220:180,{s:32,w:800,a:'center',c:CREAM});
   // bawah
   vx.save();vx.globalAlpha=a;const by=H-620+(1-a)*60;
   const bg=vx.createLinearGradient(0,H-760,0,H);bg.addColorStop(0,'#0000');bg.addColorStop(.35,'#000b');bg.addColorStop(1,'#000e');vx.fillStyle=bg;vx.fillRect(0,H-760,W,760);
