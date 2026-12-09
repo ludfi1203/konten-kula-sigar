@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Konten Kula Sigar</title>
 <meta name="claude:search" content="Aplikasi pembuat konten media sosial untuk rumah pijat. Staf memilih template, mengisi teks atau foto, lalu menyimpan gambar promo, daftar harga, testimoni, dan info jam buka. Bisa juga memasukkan video testimoni pelanggan dan mengubahnya menjadi video berbingkai siap posting. Tampilan hijau tenang ala spa, mirip aplikasi kasir.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f5d45">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +64,7 @@ video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-t
 <header>
   <h1>Konten Kula Sigar</h1>
   <p>Bikin gambar dan video siap posting dalam 1 menit</p>
+  <button class="b" id="pasang" hidden style="background:#c9a96e;color:#1d3328;margin:0 0 12px">Pasang Aplikasi di HP</button>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-v="gambar">Gambar</button>
     <button role="tab" aria-selected="false" data-v="video">Video Testimoni</button>
@@ -351,6 +356,13 @@ $('#mkVid').onclick=async()=>{
 $('#stopVid').onclick=()=>{stopReq=true;vid.pause();if(rec&&rec.state!=='inactive')rec.stop()};
 $('#saveVid').onclick=()=>outBlob&&saveBlob(outBlob,`kula-sigar-testimoni-${stamp()}.${outExt}`);
 $('#shareVid').onclick=()=>outBlob&&shareBlob(outBlob,`kula-sigar-testimoni-${stamp()}.${outExt}`);
+
+/* ---------- pasang aplikasi (PWA) ---------- */
+let ip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#pasang').hidden=false});
+$('#pasang').onclick=async()=>{if(!ip)return;ip.prompt();const r=await ip.userChoice;ip=null;$('#pasang').hidden=true;if(r.outcome==='accepted')toast('Aplikasi dipasang, cek layar HP')};
+window.addEventListener('appinstalled',()=>{$('#pasang').hidden=true});
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- mulai ---------- */
 try{$('#shareImg').hidden=!canShare(new File(['x'],'a.png',{type:'image/png'}))}catch(e){}
