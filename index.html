@@ -32,7 +32,7 @@ header h1{font-size:28px}header p{margin:2px 0 12px;font-size:14px;opacity:.85}
 .tabs button{flex:none;border:0;background:transparent;color:#f4efe6;padding:10px 16px;border-radius:12px 12px 0 0;min-height:44px;cursor:pointer;opacity:.8}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
 main{max-width:1180px;margin:0 auto;padding:16px max(4vw,12px) 48px}
-.view[hidden]{display:none}
+.view[hidden],#upd[hidden]{display:none!important}
 .grid{display:grid;gap:20px}
 @media(min-width:820px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.stick{position:sticky;top:12px}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
@@ -71,6 +71,10 @@ video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-t
     <button role="tab" aria-selected="false" data-v="atur">Pengaturan</button>
   </nav>
 </header>
+<div id="upd" hidden style="background:#c9a96e;color:#1d3328;padding:12px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <span style="flex:1 1 200px;font-weight:600" id="updTxt">Ada versi baru aplikasi.</span>
+  <button class="b" id="updBtn">Perbarui Sekarang</button>
+</div>
 <main>
 <section class="view" id="v-gambar">
   <div class="chips" id="chips"></div>
@@ -148,6 +152,12 @@ video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-t
       <p class="hint">Logo tampil otomatis di semua gambar dan video. Jangan lupa tekan Simpan Pengaturan.</p>
       <div class="btns"><button class="b" id="simpanAtur">Simpan Pengaturan</button></div>
       <p class="hint">Isian awal di sini masih contoh. Ganti dengan data asli sebelum posting.</p>
+    </div>
+    <div class="card">
+      <h2>Pembaruan aplikasi</h2>
+      <p>Versi terpasang: <b id="verNow"></b></p>
+      <p class="hint" id="verStat">Aplikasi mengecek pembaruan sendiri setiap kali dibuka.</p>
+      <div class="btns"><button class="b alt" id="cekUpd">Cek Pembaruan</button></div>
     </div>
   </div>
 </section>
@@ -368,6 +378,30 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#pa
 $('#pasang').onclick=async()=>{if(!ip)return;ip.prompt();const r=await ip.userChoice;ip=null;$('#pasang').hidden=true;if(r.outcome==='accepted')toast('Aplikasi dipasang, cek layar HP')};
 window.addEventListener('appinstalled',()=>{$('#pasang').hidden=true});
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- pembaruan otomatis ---------- */
+const APP_VERSION='1.3.0';
+$('#verNow').textContent=APP_VERSION;
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false}return false};
+let latest=null;
+async function cekVersi(manual){
+  if(!/^https?:/.test(location.protocol)||!location.hostname.endsWith('github.io')){if(manual)$('#verStat').textContent='Pembaruan hanya bisa dicek di aplikasi yang dipasang dari GitHub.';return}
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();latest=j.version;
+    if(newer(latest,APP_VERSION)){$('#updTxt').textContent='Ada versi baru ('+latest+')'+(j.catatan?': '+j.catatan:'.');$('#upd').hidden=false;$('#verStat').textContent='Versi baru '+latest+' tersedia.'}
+    else if(manual){$('#verStat').textContent='Sudah versi terbaru.';toast('Aplikasi sudah versi terbaru')}}
+  catch(e){if(manual)$('#verStat').textContent='Tidak bisa mengecek. Pastikan ada internet.'}}
+async function perbarui(){
+  if(rec){toast('Tunggu video selesai dibuat dulu');return}
+  $('#updBtn').disabled=true;$('#updBtn').textContent='Memperbarui…';
+  try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}
+    if(navigator.serviceWorker){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}
+    await fetch('index.html?v='+(latest||Date.now()),{cache:'reload'}).catch(()=>{})}catch(e){}
+  location.replace(location.pathname+'?v='+(latest||Date.now()))}
+$('#updBtn').onclick=perbarui;
+$('#cekUpd').onclick=()=>{$('#verStat').textContent='Mengecek…';cekVersi(true).then(()=>{if(!$('#upd').hidden)window.scrollTo({top:0,behavior:'smooth'})})};
+cekVersi(false);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cekVersi(false)});
+setInterval(()=>cekVersi(false),30*60*1000);
 
 /* ---------- mulai ---------- */
 try{$('#shareImg').hidden=!canShare(new File(['x'],'a.png',{type:'image/png'}))}catch(e){}
