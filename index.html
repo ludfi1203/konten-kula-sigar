@@ -59,6 +59,14 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-vis
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d3328;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.on{opacity:1}
 .steps{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
+.bgcard{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.bgsw{position:relative;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font:inherit}
+.bgsw i{display:block;width:100%;aspect-ratio:4/5;border-radius:8px;border:1px solid #0001;background-size:cover;background-position:center;font-style:normal;font-size:22px;display:grid;place-items:center}
+.bgsw span{font-size:11.5px;line-height:1.2;text-align:center}
+.bgsw[aria-pressed=true]{border-color:var(--g);box-shadow:0 0 0 2px var(--g) inset}
+.bgsw.add i{border:2px dashed var(--g);color:var(--g);font-size:30px;background:none}
+.bgdel{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:#c0392b;color:#fff;display:grid;place-items:center;font-size:16px;line-height:1}
 video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-top:12px}
 </style>
 <header>
@@ -88,6 +96,7 @@ video.out{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-t
         <button class="b alt" id="shareImg" hidden>Kirim ke WA / IG</button>
       </div>
       <p class="hint">Nomor WA, alamat, jam buka dan logo diambil dari tab Pengaturan.</p>
+      <div class="bgcard"><h3 style="margin:0 0 8px">Latar belakang</h3><p class="hint" style="margin:0 0 8px">Pilih warna, gradasi, motif, atau tambah foto sendiri. Berlaku untuk semua template.</p><div id="bgBox"></div></div>
     </div>
   </div>
 </section>
@@ -209,7 +218,7 @@ function txt(c,text,x,y,o){c.font=F(o.w||400,o.s,o.f);c.fillStyle=o.c||S.warna;c
   const lh=size*(o.lh||1.15);lines.forEach((l,i)=>c.fillText(l,x,y+i*lh));return y+lines.length*lh}
 function rr(c,x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill()}
 function leaf(c,x,y,s,rot,col){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(s*.5,-s*.35,s,-s*.1,s*1.25,0);c.bezierCurveTo(s,s*.1,s*.5,s*.35,0,0);c.fill();c.strokeStyle='#ffffff40';c.lineWidth=2;c.beginPath();c.moveTo(4,0);c.lineTo(s*1.15,0);c.stroke();c.restore()}
-function decor(c,W,H){const g=S.warna;leaf(c,W-40,H-60,170,-2.5,shade(g,.15));leaf(c,W-30,H-120,140,-2.1,g);leaf(c,W-90,H-30,120,-2.9,shade(g,.3));
+function decor(c,W,H){if(BG.daun===false)return;const g=S.warna;leaf(c,W-40,H-60,170,-2.5,shade(g,.15));leaf(c,W-30,H-120,140,-2.1,g);leaf(c,W-90,H-30,120,-2.9,shade(g,.3));
   c.fillStyle=shade(g,-.25);c.beginPath();c.ellipse(W-150,H-70,70,34,0,0,7);c.fill();c.fillStyle=shade(g,-.1);c.beginPath();c.ellipse(W-150,H-112,52,26,0,0,7);c.fill()}
 function brand(c,W,y,col,center){
   const x=center?W/2:80;let lx=x;
@@ -227,10 +236,45 @@ function footer(c,W,H,side,noLogo){const g=S.warna;
   txt(c,'Booking via WA: '+S.wa,x,H-160,{s:40,w:800,a,c:g,mw,max:1});
   txt(c,S.nama+' • '+S.cabang,x,H-95,{s:28,a,c:g,mw,max:1})}
 
+/* ---------- latar belakang (bisa diganti / tambah foto sendiri) ---------- */
+const BG_KEY='ks_bg',BG_LIST='ks_bg_list';
+const BG_PRESET=[['krem','Krem (bawaan)',{t:'warna',c:CREAM}],['putih','Putih',{t:'warna',c:'#ffffff'}],['mint','Hijau muda',{t:'warna',c:'#dff3e6'}],['pink','Pink lembut',{t:'warna',c:'#fbe7ea'}],['kuning','Kuning lembut',{t:'warna',c:'#fff4d6'}],
+  ['gr1','Gradasi segar',{t:'grad',a:'#f4efe6',b:'#cfeedd'}],['gr2','Gradasi senja',{t:'grad',a:'#fff4e6',b:'#f6d9c7'}],['motif','Motif daun',{t:'motif',c:'#eef6ee'}]];
+const BG=(()=>{try{return Object.assign({id:'krem',daun:true,terang:55},JSON.parse(localStorage.getItem(BG_KEY)||'{}'))}catch(e){return{id:'krem',daun:true,terang:55}}})();
+let bgFotos=(()=>{try{return JSON.parse(localStorage.getItem(BG_LIST)||'[]')}catch(e){return[]}})();
+const bgImgs={};
+const bgSave=()=>{try{localStorage.setItem(BG_KEY,JSON.stringify(BG));return true}catch(e){return false}};
+const bgListSave=()=>{try{localStorage.setItem(BG_LIST,JSON.stringify(bgFotos));return true}catch(e){return false}};
+function bgImg(id){const f=bgFotos.find(x=>x.id===id);if(!f)return null;if(!bgImgs[id]){const i=new Image();i.onload=()=>draw();i.src=f.src;bgImgs[id]=i}return bgImgs[id].complete&&bgImgs[id].naturalWidth?bgImgs[id]:null}
+function bgFill(c,W,H){const pre=BG_PRESET.find(p=>p[0]===BG.id);const o=pre?pre[2]:BG.id==='custom'?{t:'warna',c:BG.c||CREAM}:{t:'foto'};
+  if(o.t==='warna'){c.fillStyle=o.c;c.fillRect(0,0,W,H);return}
+  if(o.t==='grad'){const g=c.createLinearGradient(0,0,W*.3,H);g.addColorStop(0,o.a);g.addColorStop(1,o.b);c.fillStyle=g;c.fillRect(0,0,W,H);return}
+  if(o.t==='motif'){c.fillStyle=o.c;c.fillRect(0,0,W,H);c.save();c.globalAlpha=.10;for(let y=-40,r=0;y<H+80;y+=150,r++)for(let x=(r%2)*90-40;x<W+80;x+=180)leaf(c,x,y,70,(x+y)%7-3,S.warna);c.restore();return}
+  const im=bgImg(BG.id);c.fillStyle=CREAM;c.fillRect(0,0,W,H);
+  if(im){const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;c.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+    c.fillStyle=`rgba(244,239,230,${(+BG.terang||0)/100})`;c.fillRect(0,0,W,H)}}
+function bgUI(){const box=$('#bgBox');if(!box)return;const isFoto=!BG_PRESET.some(p=>p[0]===BG.id)&&BG.id!=='custom';
+  const sw=o=>o.t==='warna'?o.c:o.t==='grad'?`linear-gradient(160deg,${o.a},${o.b})`:o.c;
+  box.innerHTML=`<div class="bgs">${BG_PRESET.map(([id,n,o])=>`<button type="button" class="bgsw" data-bg="${id}" aria-pressed="${BG.id===id}" title="${esc(n)}"><i style="background:${sw(o)}">${o.t==='motif'?'🌿':''}</i><span>${esc(n)}</span></button>`).join('')}
+    <label class="bgsw" title="Warna lain" aria-pressed="${BG.id==='custom'}"><i style="background:${BG.c||'#e8f0ff'};display:grid;place-items:center">🎨</i><span>Warna lain</span><input type="color" id="bgColor" value="${BG.c||'#e8f0ff'}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    ${bgFotos.map(f=>`<button type="button" class="bgsw foto" data-bg="${esc(f.id)}" aria-pressed="${BG.id===f.id}"><i style="background-image:url(${f.src})"></i><span>Foto</span><b class="bgdel" data-del="${esc(f.id)}" title="Hapus foto ini">×</b></button>`).join('')}
+    <label class="bgsw add"><i>＋</i><span>Tambah foto</span><input type="file" id="bgFile" accept="image/*" hidden></label></div>
+    <div id="bgFotoOpt" ${isFoto?'':'hidden'}><label for="bgTerang">Lapisan terang supaya tulisan jelas: <b id="bgTv">${BG.terang}%</b></label><input type="range" id="bgTerang" min="0" max="90" step="5" value="${BG.terang}" style="width:100%"></div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="bgDaun" ${BG.daun!==false?'checked':''} style="width:22px;height:22px"> Tampilkan hiasan daun</label>`;
+  box.querySelectorAll('[data-bg]').forEach(b=>b.onclick=e=>{if(e.target.dataset.del)return;BG.id=b.dataset.bg;bgSave();bgUI();draw()});
+  box.querySelectorAll('[data-del]').forEach(x=>x.onclick=e=>{e.stopPropagation();bgFotos=bgFotos.filter(f=>f.id!==x.dataset.del);delete bgImgs[x.dataset.del];if(BG.id===x.dataset.del)BG.id='krem';bgListSave();bgSave();bgUI();draw();toast('Foto latar dihapus')});
+  $('#bgColor').oninput=e=>{BG.id='custom';BG.c=e.target.value;bgSave();draw()};$('#bgColor').onchange=()=>bgUI();
+  $('#bgDaun').onchange=e=>{BG.daun=e.target.checked;bgSave();draw()};
+  const tr=$('#bgTerang');if(tr)tr.oninput=e=>{BG.terang=+e.target.value;$('#bgTv').textContent=BG.terang+'%';bgSave();draw()};
+  $('#bgFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    const id='f'+Date.now().toString(36),src=c.toDataURL('image/jpeg',.82);bgFotos.push({id,src});if(bgFotos.length>8)bgFotos.shift();
+    if(!bgListSave()){bgFotos.pop();bgFotos.push({id,src});toast('Penyimpanan HP penuh: foto dipakai sementara saja')}else toast('Foto latar ditambahkan');
+    BG.id=id;bgSave();bgUI();draw();URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)}}
+
 /* ---------- template ---------- */
 const T={
 promo:{n:'Promo',W:1080,H:1350,f:[['judul','Judul','PROMO SPESIAL'],['diskon','Diskon besar','DISKON 20%'],['layanan','Nama layanan','Urut Full Body 60 Menit'],['lama','Harga normal','Rp90.000'],['baru','Harga promo','Rp75.000'],['periode','Berlaku','Berlaku 1–31 Desember'],['foto','Foto','','img']],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);c.fillStyle=g;c.fillRect(0,0,W,300);
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);c.fillStyle=g;c.fillRect(0,0,W,300);
   txt(c,v.judul.toUpperCase(),80,70,{s:120,w:800,c:CREAM,mw:W-160,max:2,lh:1});
   photo(c,v.foto,560,350,440,600,26);
   let y=txt(c,v.diskon,80,360,{s:96,w:800,mw:450,max:2,lh:1});
@@ -240,7 +284,7 @@ promo:{n:'Promo',W:1080,H:1350,f:[['judul','Judul','PROMO SPESIAL'],['diskon','D
   txt(c,v.periode,80,y+16,{s:30,w:600,mw:450,max:2});
   txt(c,S.alamat,W/2,H-55,{s:24,a:'center',c:g,mw:W-160,max:1});footer(c,W,H-20)}},
 harga:{n:'Daftar Harga',W:1080,H:1350,f:[['judul','Judul','DAFTAR HARGA'],['catatan','Catatan kecil',''] ],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);c.fillStyle=g;c.fillRect(0,0,W,150);
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);c.fillStyle=g;c.fillRect(0,0,W,150);
   if(logoImg){const r=logoImg.width/logoImg.height,w=Math.min(300,100*r),h=w/r;rr(c,W/2-w/2-18,75-h/2-10,w+36,h+20,20,CREAM);c.drawImage(logoImg,W/2-w/2,75-h/2,w,h)}else brand(c,W,50,CREAM,true);
   txt(c,v.judul,W/2,190,{s:110,f:'s',a:'center',mw:W-120,max:1});
   const rows=S.harga.split('\n').map(l=>l.split('=')).filter(p=>p[0].trim()).slice(0,9);
@@ -251,7 +295,7 @@ harga:{n:'Daftar Harga',W:1080,H:1350,f:[['judul','Judul','DAFTAR HARGA'],['cata
   if(v.catatan)txt(c,v.catatan,W/2,H-240,{s:26,a:'center',c:g,mw:W-160,max:1});
   txt(c,S.jam,W/2,H-55,{s:24,a:'center',c:g,mw:W-160,max:1});footer(c,W,H-20,0,1)}},
 testi:{n:'Testimoni',W:1080,H:1350,f:[['judul','Judul','Kata Mereka'],['isi','Ucapan pelanggan (tulis apa adanya)','','area'],['nama','Nama pelanggan',''],['asal','Asal',''],['foto','Foto pelanggan (dengan izin)','','img']],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);decor(c,W,H);
   txt(c,v.judul,80,90,{s:120,w:800,mw:520,max:2,lh:.95});
   c.save();c.beginPath();c.arc(810,300,190,0,7);c.lineWidth=12;c.strokeStyle=GOLD;c.stroke();c.restore();photo(c,v.foto,620,110,380,380,190);
   c.fillStyle=STAR;c.font=F(400,64);c.textBaseline='top';c.fillText('★★★★★',80,370);
@@ -260,7 +304,7 @@ testi:{n:'Testimoni',W:1080,H:1350,f:[['judul','Judul','Kata Mereka'],['isi','Uc
   txt(c,'– '+(v.nama||'Nama pelanggan')+(v.asal?', '+v.asal:''),80,y+24,{s:36,mw:620,max:1});
   footer(c,W,H-20,1)}},
 info:{n:'Info Jam Buka',W:1080,H:1350,f:[['label','Label','INFO'],['judul','Judul','JAM BUKA'],['b1','Baris 1 (judul kecil)','Jam buka:'],['b1i','Baris 1 (isi)',''],['b2','Baris 2 (judul kecil)','Libur:'],['b2i','Baris 2 (isi)','25 Desember'],['b3','Catatan cabang','Cabang Tanjung: segera hadir']],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);decor(c,W,H);
   c.font=F(800,40);const lw=c.measureText(v.label).width+70;rr(c,W/2-lw/2,70,lw,74,37,g);txt(c,v.label,W/2,82,{s:40,w:800,a:'center',c:CREAM});
   txt(c,v.judul,W/2,180,{s:130,w:800,a:'center',mw:W-120,max:1});
   const line=y=>{c.fillStyle=GOLD;c.fillRect(80,y,W-160,3)};line(350);
@@ -270,7 +314,7 @@ info:{n:'Info Jam Buka',W:1080,H:1350,f:[['label','Label','INFO'],['judul','Judu
   if(v.b3)txt(c,v.b3,80,y+10,{s:34,w:600,mw:W-160,max:2});
   footer(c,W,H-20,1)}},
 spromo:{n:'Story Promo',W:1080,H:1920,f:[['judul','Judul','PROMO HARI INI'],['diskon','Diskon besar','20%'],['layanan','Nama layanan','Urut Full Body 60 Menit'],['baru','Harga promo','Rp75.000'],['lama','Keterangan harga','(normal Rp90.000)']],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);leaf(c,0,120,220,.4,g);leaf(c,0,200,180,.9,shade(g,.25));
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);decor(c,W,H);leaf(c,0,120,220,.4,g);leaf(c,0,200,180,.9,shade(g,.25));
   let y=brand(c,W,140,g,true);txt(c,S.cabang.toUpperCase(),W/2,y+6,{s:28,a:'center'});
   y=txt(c,v.judul,W/2,Math.max(300,y+60),{s:160,f:'s',a:'center',mw:W-140,max:2,lh:.95});
   txt(c,'DISKON',W/2,y+40,{s:80,w:800,a:'center'});y=txt(c,v.diskon,W/2,y+110,{s:280,f:'s',a:'center',mw:W-140,max:1,lh:1});
@@ -280,7 +324,7 @@ spromo:{n:'Story Promo',W:1080,H:1920,f:[['judul','Judul','PROMO HARI INI'],['di
   c.font=F(600,42);const t='Booking: '+S.wa,tw=c.measureText(t).width+90;rr(c,W/2-tw/2,y+50,tw,104,52,g);txt(c,t,W/2,y+78,{s:42,w:600,a:'center',c:CREAM});
   txt(c,S.nama,W/2,y+190,{s:36,w:600,a:'center',mw:W-200,max:1})}},
 sinfo:{n:'Story Info',W:1080,H:1920,f:[['label','Label','INFO HARI INI'],['judul','Judul','Slot Terapis Masih Tersedia!'],['jam','Jam tersedia','13.00 • 15.00 • 19.00'],['kutip','Kalimat tambahan (boleh kosong)','']],
- d(c,v,W,H){const g=S.warna;c.fillStyle=CREAM;c.fillRect(0,0,W,H);decor(c,W,H);
+ d(c,v,W,H){const g=S.warna;bgFill(c,W,H);decor(c,W,H);
   let y=brand(c,W,330,g,true);txt(c,S.cabang,W/2,y+4,{s:30,a:'center'});
   c.font=F(400,120,'s');const ln=Math.min(2,wrap(c,v.label,W-260).length);rr(c,90,y+80,W-180,ln*120+110,36,g);txt(c,v.label,W/2,y+135,{s:120,f:'s',a:'center',c:CREAM,mw:W-260,max:2,lh:1});y-=(2-ln)*120;
   y=txt(c,v.judul,W/2,y+470,{s:100,f:'s',a:'center',mw:W-160,max:3});
@@ -301,6 +345,7 @@ function buildForm(){const t=T[cur];$('#tplTitle').textContent=t.n;
   $('#form').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{V[cur][el.dataset.k]=el.value;draw()}));
   $('#form').querySelectorAll('input[type=file]').forEach(el=>el.addEventListener('change',()=>{const f=el.files[0];if(!f)return;const i=new Image();i.onload=()=>{V[cur][el.id.slice(2)]=i;draw()};i.src=URL.createObjectURL(f)}));
   $('#chips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cur));draw()}
+bgUI();
 $('#chips').innerHTML=Object.keys(T).map(k=>`<button data-k="${k}" aria-pressed="false">${T[k].n}</button>`).join('');
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.k;buildForm()}});
 const imgBlob=()=>new Promise(r=>cv.toBlob(r,'image/png'));
@@ -383,7 +428,7 @@ window.addEventListener('appinstalled',()=>{$('#pasang').hidden=true});
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- pembaruan otomatis ---------- */
-const APP_VERSION='1.5.1';
+const APP_VERSION='1.6';
 $('#verNow').textContent=APP_VERSION;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false}return false};
 let latest=null;
